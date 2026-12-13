@@ -5,7 +5,7 @@ import mediapipe as mp
 from feature_extraction import extract_features
 
 
-# MediaPipe ayarlari
+
 mp_hands = mp.solutions.hands
 mp_drawing = mp.solutions.drawing_utils
 
@@ -17,7 +17,7 @@ eller = mp_hands.Hands(
 )
 
 
-# Kamerayi ac
+
 kamera = cv2.VideoCapture(0)
 
 if not kamera.isOpened():
@@ -61,13 +61,13 @@ while True:
                 mp_hands.HAND_CONNECTIONS
             )
 
-    # Koordinatlari cikar
+    
     features = extract_features(sonuc)
 
     sol_el = features[:63]
     sag_el = features[63:]
 
-    # Ekrana bilgileri yaz
+    
     cv2.putText(
         goruntu,
         f"Algilanan el: {el_sayisi}",
