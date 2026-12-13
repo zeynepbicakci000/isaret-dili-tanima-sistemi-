@@ -3,9 +3,7 @@ from feature_extraction import extract_features
 
 
 def get_feature_names():
-    """
-    126 koordinat icin sutun isimlerini olusturur.
-    """
+   
 
     sutun_isimleri = []
 
@@ -31,10 +29,7 @@ def get_feature_names():
 
 
 def prepare_feature_output(results):
-    """
-    MediaPipe sonucundan 126 koordinat alir.
-    Sutun isimleriyle birlikte duzenli bir cikti olusturur.
-    """
+    
 
     koordinatlar = extract_features(results)
 
