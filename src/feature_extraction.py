@@ -30,6 +30,8 @@ def extract_features(results):
     sag_el_algilandi = False
 
     algilanan_eller = []
+    
+      # Elleri kontrol et
 
   
     if results.multi_hand_landmarks:
@@ -51,14 +53,14 @@ def extract_features(results):
                 sag_el_algilandi = True
 
             algilanan_eller.append(koordinatlar)
-
+# Hic el algilanmadiysa sifir dondur
     if not algilanan_eller:
         return [0.0] * 126
 
-  
+   # Ilk algilanan elin bilegini referans al
     referans = algilanan_eller[0][:3]
 
- 
+  # Ortak olcegi hesapla
     en_buyuk_deger = 0.0
 
     for el in algilanan_eller:
@@ -74,7 +76,7 @@ def extract_features(results):
 
     if en_buyuk_deger == 0:
         en_buyuk_deger = 1.0
-
+ # Koordinatlari normalize et
 
     def normalize_et(el):
 
@@ -91,12 +93,12 @@ def extract_features(results):
                 yeni_koordinatlar.append(yeni_deger)
 
         return yeni_koordinatlar
-
+ # Sadece algilanan elleri normalize et
     if sol_el_algilandi:
         sol_el = normalize_et(sol_el)
 
     if sag_el_algilandi:
         sag_el = normalize_et(sag_el)
 
-  
+   # Sol el + sag el = 126 deger
     return sol_el + sag_el
