@@ -4,7 +4,7 @@ import mediapipe as mp
 
 from feature_extraction import extract_features
 
-
+# MediaPipe ayarlari
 mp_hands = mp.solutions.hands
 mp_drawing = mp.solutions.drawing_utils
 
@@ -16,7 +16,7 @@ eller = mp_hands.Hands(
 )
 
 
-
+# Kamerayi ac
 kamera = cv2.VideoCapture(0)
 
 if not kamera.isOpened():
@@ -34,15 +34,15 @@ while True:
         print("Kamera goruntusu alinamadi!")
         break
 
-   
+    # Goruntuyu aynala
     goruntu = cv2.flip(goruntu, 1)
-
+    # BGR -> RGB
     
     rgb_goruntu = cv2.cvtColor(
         goruntu,
         cv2.COLOR_BGR2RGB
     )
-
+    # El algilama
     
     sonuc = eller.process(rgb_goruntu)
 
@@ -60,7 +60,7 @@ while True:
                 mp_hands.HAND_CONNECTIONS
             )
 
-    
+      # Ekrana algilanan el sayisini yaz
     cv2.putText(
         goruntu,
         f"Algilanan el: {el_sayisi}/2",
@@ -70,7 +70,7 @@ while True:
         (0, 255, 0),
         2
     )
-
+   # Iki el algilandiginda testi yap
     
     if el_sayisi == 2 and not test_tamamlandi:
 
@@ -89,7 +89,7 @@ while True:
 
             print("Algilanan el:", el_adi)
 
-       
+        # Koordinatlari cikar
         features = extract_features(sonuc)
 
         sol_el = features[:63]
@@ -120,14 +120,14 @@ while True:
 
         test_tamamlandi = True
 
-    
+        # Kamera penceresi
     cv2.imshow("Iki El Testi", goruntu)
 
-   
+       # Q tusuyla kapat
     if cv2.waitKey(1) & 0xFF == ord("q"):
         break
 
-
+# Kaynaklari serbest birak
 
 kamera.release()
 eller.close()
