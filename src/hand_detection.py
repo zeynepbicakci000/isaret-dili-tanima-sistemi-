@@ -23,16 +23,16 @@ while True:
         print("Kameradan goruntu alinamadi!")
         break
 
-    # Goruntuyu aynali hale getir
+    
     goruntu = cv2.flip(goruntu, 1)
 
-    # OpenCV BGR, MediaPipe RGB formatini kullanir
+    
     rgb_goruntu = cv2.cvtColor(goruntu, cv2.COLOR_BGR2RGB)
 
-    # Eli algila
+  
     sonuc = eller.process(rgb_goruntu)
 
-    # El bulunduysa 21 noktayi ciz
+   
     if sonuc.multi_hand_landmarks:
         for el in sonuc.multi_hand_landmarks:
             mp_drawing.draw_landmarks(
