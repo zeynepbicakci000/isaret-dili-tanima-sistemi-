@@ -1,10 +1,7 @@
 
 
 def extract_hand_features(hand_landmarks):
-    """
-    Bir elin 21 noktasinin X, Y ve Z koordinatlarini alir.
-    Toplam 63 deger dondurur.
-    """
+    
 
     features = []
 
@@ -17,11 +14,7 @@ def extract_hand_features(hand_landmarks):
 
 
 def extract_features(results):
-    """
-    Sol ve sag elin koordinatlarini cikarir.
-    Koordinatlari normalize eder.
-    Her zaman toplam 126 deger dondurur.
-    """
+    
 
     sol_el = [0.0] * 63
     sag_el = [0.0] * 63
@@ -31,7 +24,7 @@ def extract_features(results):
 
     algilanan_eller = []
 
-    # Elleri kontrol et
+    
     if results.multi_hand_landmarks:
 
         for el_sirasi, el in enumerate(results.multi_hand_landmarks):
@@ -52,14 +45,14 @@ def extract_features(results):
 
             algilanan_eller.append(koordinatlar)
 
-    # Hic el algilanmadiysa sifir dondur
+    
     if not algilanan_eller:
         return [0.0] * 126
 
-    # Ilk algilanan elin bilegini referans al
+   
     referans = algilanan_eller[0][:3]
 
-    # Ortak olcegi hesapla
+    
     en_buyuk_deger = 0.0
 
     for el in algilanan_eller:
@@ -76,7 +69,7 @@ def extract_features(results):
     if en_buyuk_deger == 0:
         en_buyuk_deger = 1.0
 
-    # Koordinatlari normalize et
+   
     def normalize_et(el):
 
         yeni_koordinatlar = []
@@ -93,12 +86,12 @@ def extract_features(results):
 
         return yeni_koordinatlar
 
-    # Sadece algilanan elleri normalize et
+    
     if sol_el_algilandi:
         sol_el = normalize_et(sol_el)
 
     if sag_el_algilandi:
         sag_el = normalize_et(sag_el)
 
-    # Sol el + sag el = 126 deger
+    
     return sol_el + sag_el
