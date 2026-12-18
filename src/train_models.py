@@ -1,5 +1,6 @@
 
 import pandas as pd
+import joblib
 
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
@@ -69,3 +70,9 @@ print(classification_report(y_test, svm_tahmin, zero_division=0))
 print("\n== MODEL KARŞILAŞTIRMASI ==")
 print("Random Forest:", accuracy_score(y_test, rf_tahmin))
 print("SVM:", accuracy_score(y_test, svm_tahmin))
+
+joblib.dump(rf_model, "random_forest_model.pkl")
+joblib.dump(svm_model, "svm_model.pkl")
+
+print("\nModeller başarıyla kaydedildi!")
+
