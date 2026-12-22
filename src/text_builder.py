@@ -1,23 +1,31 @@
-
 metin = ""
 
-def kelime_ekle(kelime):
+
+def kelime_ekle(harf):
     global metin
-    metin = (metin + " " + kelime).strip()
+    metin += harf
+
 
 def son_kelimeyi_sil():
     global metin
-    kelimeler = metin.split()
+    metin = metin[:-1]
 
-    if kelimeler:
-        metin = " ".join(kelimeler[:-1])
 
 def metni_temizle():
     global metin
     metin = ""
 
+
 def metni_goster():
     return metin
+
+
+def bosluk_ekle():
+    global metin
+
+    if metin and not metin.endswith(" "):
+        metin += " "
+
 
 def cumleyi_tamamla():
     global metin
