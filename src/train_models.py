@@ -66,6 +66,11 @@ print("\n=== SVM ===")
 print("Accuracy:", accuracy_score(y_test, svm_tahmin))
 print(classification_report(y_test, svm_tahmin, zero_division=0))
 
+print("\n=== SVM KARIŞIKLIK MATRİSİ ===")
+etiketler = sorted(y.unique())
+print("Harf sırası:", etiketler)
+print(confusion_matrix(y_test, svm_tahmin, labels=etiketler))
+
 
 print("\n== MODEL KARŞILAŞTIRMASI ==")
 print("Random Forest:", accuracy_score(y_test, rf_tahmin))
