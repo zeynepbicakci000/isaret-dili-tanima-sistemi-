@@ -1,261 +1,252 @@
 
 import tkinter as tk
-from tkinter import ttk
 import cv2
+import joblib
+import mp_solutions_compat
+
+from pathlib import Path
 from PIL import Image, ImageTk
+
+mp_solutions_compat.install()
+
+import mediapipe as mp
+
+from feature_extraction import extract_features
 
 from text_builder import (
     kelime_ekle,
     son_kelimeyi_sil,
     metni_temizle,
     metni_goster,
+    bosluk_ekle,
     cumleyi_tamamla
 )
 
-kamera = None
-kamera_acik = False
-kamera_goruntu = None
-son_tahmin = None
-son_tahmin_zamani = 0
+proje_klasoru = Path(__file__).resolve().parent.parent
+model_yolu = proje_klasoru / "birlesik_random_forest_model.pkl"
+
+model = joblib.load(model_yolu)
+
+son_tahminler = []
+sabit_tahmin = ""
+
+mp_hands = mp.solutions.hands
+mp_drawing = mp.solutions.drawing_utils
+
+hands = mp_hands.Hands(
+    static_image_mode=False,
+    max_num_hands=2,
+    min_detection_confidence=0.5,
+    min_tracking_confidence=0.5
+)
+
+kamera = cv2.VideoCapture(0)
+
+pencere = tk.Tk()
+pencere.title("İşaret Dili Tanıma Sistemi")
+pencere.geometry("1100x750")
+pencere.configure(bg="#f0f0f0")
+
+baslik = tk.Label(
+    pencere,
+    text="İŞARET DİLİ TANIMA SİSTEMİ",
+    font=("Arial", 22, "bold"),
+    bg="#f0f0f0"
+)
+baslik.pack(pady=10)
+
+kamera_alani = tk.Label(pencere, bg="black")
+kamera_alani.pack(pady=5)
+
+tahmin_baslik = tk.Label(
+    pencere,
+    text="Tanınan Harf:",
+    font=("Arial", 15, "bold"),
+    bg="#f0f0f0"
+)
+tahmin_baslik.pack(pady=5)
+
+tahmin_etiketi = tk.Label(
+    pencere,
+    text="Henüz tahmin yok",
+    font=("Arial", 20),
+    bg="white",
+    width=25
+)
+tahmin_etiketi.pack(pady=5)
+
+metin_baslik = tk.Label(
+    pencere,
+    text="Oluşturulan Metin:",
+    font=("Arial", 15, "bold"),
+    bg="#f0f0f0"
+)
+metin_baslik.pack(pady=5)
+
+metin_etiketi = tk.Label(
+    pencere,
+    text="",
+    font=("Arial", 17),
+    bg="white",
+    width=45,
+    height=3,
+    wraplength=700
+)
+metin_etiketi.pack(pady=5)
+
+buton_alani = tk.Frame(pencere, bg="#f0f0f0")
+buton_alani.pack(pady=15, fill="x")
 
 
-def kamerayi_baslat():
-    global kamera, kamera_acik
-
-    if kamera_acik:
-        return
-
-    kamera = cv2.VideoCapture(0)
-
-    if not kamera.isOpened():
-        durum.config(text="Kamera acilamadi!")
-        kamera.release()
-        kamera = None
-        return
-
-    kamera_acik = True
-    durum.config(text="Kamera acik")
-    kamera_guncelle()
+def metin_guncelle():
+    metin_etiketi.config(text=metni_goster())
 
 
+def kelime_ekle_buton():
+    tahmin = tahmin_etiketi.cget("text")
 
-def kamera_guncelle():
-    global kamera_goruntu
+    if tahmin not in (
+        "Henüz tahmin yok",
+        "El algılanmadı",
+        "Tahmin bekleniyor",
+        "Kamera açılamadı"
+    ):
+        kelime_ekle(tahmin)
+        metin_guncelle()
 
-    if not kamera_acik:
-        return
 
-    basarili, goruntu = kamera.read()
+def bosluk_ekle_buton():
+    bosluk_ekle()
+    metin_guncelle()
 
-    if basarili:
-        goruntu = cv2.flip(goruntu, 1)
-        goruntu = cv2.cvtColor(
-            goruntu,
+
+def sil_buton():
+    son_kelimeyi_sil()
+    metin_guncelle()
+
+
+def temizle_buton():
+    metni_temizle()
+    metin_guncelle()
+
+
+def tamamla_buton():
+    cumleyi_tamamla()
+    metin_guncelle()
+
+
+tk.Button(
+    buton_alani,
+    text="Harf Ekle",
+    width=13,
+    command=kelime_ekle_buton
+).pack(side="left", padx=5)
+
+tk.Button(
+    buton_alani,
+    text="Boşluk Ekle",
+    width=13,
+    command=bosluk_ekle_buton
+).pack(side="left", padx=5)
+
+tk.Button(
+    buton_alani,
+    text="Son Harfi Sil",
+    width=13,
+    command=sil_buton
+).pack(side="left", padx=5)
+
+tk.Button(
+    buton_alani,
+    text="Temizle",
+    width=13,
+    command=temizle_buton
+).pack(side="left", padx=5)
+
+tk.Button(
+    buton_alani,
+    text="Cümleyi Tamamla",
+    width=15,
+    command=tamamla_buton
+).pack(side="left", padx=5)
+
+
+def kamerayi_guncelle():
+    global sabit_tahmin
+
+    ret, frame = kamera.read()
+
+    if ret:
+        frame = cv2.flip(frame, 1)
+
+        rgb_frame = cv2.cvtColor(
+            frame,
             cv2.COLOR_BGR2RGB
         )
 
-        resim = Image.fromarray(goruntu)
-        resim = resim.resize((480, 270))
+        results = hands.process(rgb_frame)
 
-        kamera_goruntu = ImageTk.PhotoImage(resim)
-        kamera_alani.config(
-            image=kamera_goruntu,
-            text=""
+        if results.multi_hand_landmarks:
+            for hand_landmarks in results.multi_hand_landmarks:
+                mp_drawing.draw_landmarks(
+                    frame,
+                    hand_landmarks,
+                    mp_hands.HAND_CONNECTIONS
+                )
+
+            koordinatlar = extract_features(results)
+            tahmin = str(model.predict([koordinatlar])[0])
+
+            son_tahminler.append(tahmin)
+
+            if len(son_tahminler) > 10:
+                son_tahminler.pop(0)
+
+            if len(son_tahminler) == 10:
+                en_cok_tekrar = max(
+                    set(son_tahminler),
+                    key=son_tahminler.count
+                )
+
+                if son_tahminler.count(en_cok_tekrar) >= 8:
+                    sabit_tahmin = en_cok_tekrar
+
+            tahmin_etiketi.config(
+                text=sabit_tahmin if sabit_tahmin else "Tahmin bekleniyor"
+            )
+
+        else:
+            son_tahminler.clear()
+            sabit_tahmin = ""
+            tahmin_etiketi.config(text="El algılanmadı")
+
+        frame = cv2.resize(frame, (640, 360))
+
+        goruntu = Image.fromarray(
+            cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         )
 
-    pencere.after(15, kamera_guncelle)
+        foto = ImageTk.PhotoImage(image=goruntu)
+
+        kamera_alani.configure(image=foto)
+        kamera_alani.image = foto
+
+    else:
+        tahmin_etiketi.config(text="Kamera açılamadı")
+
+    pencere.after(10, kamerayi_guncelle)
 
 
-
-def kamerayi_durdur():
-    global kamera, kamera_acik
-
-    kamera_acik = False
-
-    if kamera is not None:
-        kamera.release()
-        kamera = None
-
-    kamera_alani.config(
-        image="",
-        text="Kamera kapali"
-    )
-
-    durum.config(text="Kamera durduruldu")
-
-
-
-def metni_guncelle():
-    metin_alani.config(state="normal")
-
-    metin_alani.delete("1.0", tk.END)
-
-    metin_alani.insert(
-        "1.0",
-        metni_goster()
-    )
-
-    metin_alani.config(state="disabled")
-
-
-
-def tahmini_guncelle(tahmin):
-    global son_tahmin, son_tahmin_zamani
-
-    import time
-
-    simdiki_zaman = time.time()
-
-    tahmin_alani.config(
-        text=f"Taninan isaret: {tahmin}"
-    )
-
-    if tahmin != son_tahmin or simdiki_zaman - son_tahmin_zamani >= 2:
-        kelime_ekle(tahmin)
-        metni_guncelle()
-
-        son_tahmin = tahmin
-        son_tahmin_zamani = simdiki_zaman
-
-   
-
-
-
-def kelime_ekle_ornek():
-    tahmini_guncelle("MERHABA")
-
-
-
-def sil():
-    son_kelimeyi_sil()
-    metni_guncelle()
-
-
-
-def temizle():
-    metni_temizle()
-    metni_guncelle()
-
-def cumleyi_tamamla_buton():
-    cumleyi_tamamla()
-    metni_guncelle()
-
-
-def cikis():
-    kamerayi_durdur()
+def uygulamayi_kapat():
+    kamera.release()
+    hands.close()
     pencere.destroy()
 
 
-
-pencere = tk.Tk()
-
-pencere.title("Isaret Dili Tanima")
-pencere.geometry("650x650")
-
-
-
-baslik = ttk.Label(
-    pencere,
-    text="Isaret Dili Tanima Sistemi",
-    font=("Arial", 16, "bold")
-)
-
-baslik.pack(pady=15)
-
-
-
-kamera_alani = ttk.Label(
-    pencere,
-    text="Kamera kapali",
-    anchor="center"
-)
-
-kamera_alani.pack(pady=10)
-
-
-
-durum = ttk.Label(
-    pencere,
-    text="Kamera bekleniyor"
-)
-
-durum.pack()
-
-
-
-ttk.Button(
-    pencere,
-    text="Kamerayi Baslat",
-    command=kamerayi_baslat
-).pack(pady=5)
-
-
-
-ttk.Button(
-    pencere,
-    text="Kamerayi Durdur",
-    command=kamerayi_durdur
-).pack(pady=5)
-
-
-
-tahmin_alani = ttk.Label(
-    pencere,
-    text="Taninacak isaret: Henuz tahmin yok",
-    font=("Arial", 12)
-)
-
-tahmin_alani.pack(pady=10)
-
-
-
-metin_alani = tk.Text(
-    pencere,
-    height=4,
-    width=50,
-    state="disabled"
-)
-
-metin_alani.pack(pady=10)
-
-
-
-dugmeler = ttk.Frame(pencere)
-
-dugmeler.pack(pady=10)
-
-
-ttk.Button(
-    dugmeler,
-    text="Ornek Kelime Ekle",
-    command=kelime_ekle_ornek
-).pack(side="left", padx=5)
-
-
-ttk.Button(
-    dugmeler,
-    text="Son Kelimeyi Sil",
-    command=sil
-).pack(side="left", padx=5)
-
-
-ttk.Button(
-    dugmeler,
-    text="Metni Temizle",
-    command=temizle
-).pack(side="left", padx=5)
-
-ttk.Button(
-    dugmeler,
-    text="Cumleyi Tamamla",
-    command=cumleyi_tamamla_buton
-).pack(side="left", padx=5)
-
 pencere.protocol(
     "WM_DELETE_WINDOW",
-    cikis
+    uygulamayi_kapat
 )
 
-
-
+kamerayi_guncelle()
 pencere.mainloop()
